@@ -1671,11 +1671,6 @@ impl<S: Store> Manager<S, Registered> {
         &self,
         attachment_pointer: &AttachmentPointer,
     ) -> Result<Vec<u8>, Error<S::Error>> {
-        let expected_digest = attachment_pointer
-            .digest
-            .as_ref()
-            .ok_or_else(|| Error::UnexpectedAttachmentChecksum)?;
-
         let mut service = self.identified_push_service();
         let mut attachment_stream = service.get_attachment(attachment_pointer).await?;
 
@@ -1689,9 +1684,12 @@ impl<S: Store> Manager<S, Registered> {
             .await?;
         trace!(size_bytes, "downloaded encrypted attachment");
 
-        let digest = sha2::Sha256::digest(&ciphertext);
-        if &digest[..] != expected_digest {
-            return Err(Error::UnexpectedAttachmentChecksum);
+        // A pointer from the message history may carry no digest, as the primary device had
+        // downloaded the file: the MAC of its key still checks it.
+        if let Some(expected) = &attachment_pointer.digest {
+            if sha2::Sha256::digest(&ciphertext)[..] != expected[..] {
+                return Err(Error::UnexpectedAttachmentChecksum);
+            }
         }
 
         let key: [u8; 64] = attachment_pointer.key().try_into()?;

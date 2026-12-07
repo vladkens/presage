@@ -28,6 +28,8 @@ pub struct Linking;
 impl<S: Store> Manager<S, Linking> {
     /// Links this client as a secondary device from the device used to register the account (usually a phone).
     /// The URL to present to the user will be sent in the channel given as the argument.
+    /// With `link_and_sync`, the primary device may offer its message history: see
+    /// [`Manager::transfer_archive`].
     /// Once linked, the groups listed in the account's Storage Service are saved in the store.
     ///
     /// ```no_run
@@ -47,6 +49,7 @@ impl<S: Store> Manager<S, Linking> {
     ///             store,
     ///             SignalServers::Production,
     ///             "my-linked-client".into(),
+    ///             false,
     ///             tx,
     ///         ),
     ///         async move {
@@ -65,6 +68,7 @@ impl<S: Store> Manager<S, Linking> {
         mut store: S,
         signal_servers: SignalServers,
         device_name: String,
+        link_and_sync: bool,
         provisioning_link_channel: oneshot::Sender<Url>,
     ) -> Result<Manager<S, Registered>, Error<S::Error>> {
         // clear the database: the moment we start the process, old API credentials are invalidated
@@ -91,6 +95,7 @@ impl<S: Store> Manager<S, Linking> {
                 push_service,
                 &password,
                 &device_name,
+                link_and_sync,
                 tx,
             ),
             async move {

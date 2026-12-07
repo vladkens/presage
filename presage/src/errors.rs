@@ -57,6 +57,8 @@ pub enum Error<S: std::error::Error> {
     MessagePipeInterruptedError,
     #[error("failed to parse contact information: {0}")]
     ParseContactError(#[from] ParseContactError),
+    #[error("failed to read the message history: {0}")]
+    MessageBackupError(#[from] libsignal_service::message_backup::MessageBackupError),
     #[error("failed to decrypt attachment: {0}")]
     AttachmentCipherError(#[from] libsignal_service::attachment_cipher::AttachmentCipherError),
     #[error("failed to upload attachment: {0}")]

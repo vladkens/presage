@@ -749,6 +749,7 @@ async fn run<S: Store>(subcommand: Cmd, store: S) -> anyhow::Result<()> {
                     store,
                     servers,
                     device_name.clone(),
+                    false,
                     provisioning_link_tx,
                 ),
                 async move {

@@ -1,6 +1,7 @@
 //! Signal manager and its states
 
 mod confirmation;
+mod history;
 mod linking;
 mod registered;
 mod registration;
@@ -9,6 +10,7 @@ mod settings;
 use std::fmt;
 
 pub use self::confirmation::Confirmation;
+pub use self::history::History;
 pub use self::linking::Linking;
 pub use self::registered::{
     Registered, RegistrationData, RegistrationType, TransferArchive, LONG_TEXT_CONTENT_TYPE,

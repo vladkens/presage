@@ -12,7 +12,7 @@ default = []
 cdsi = ["libsignal-service/cdsi"]
 
 [dependencies]
-libsignal-service = { git = "https://github.com/vladkens/libsignal-service-rs", rev = "f8349702b13c682098f1719957fa1c2208553e67", default-features = false, features = [
+libsignal-service = { git = "https://github.com/vladkens/libsignal-service-rs", rev = "b54ed3d763b16c48c7fa9ded8ead2748673316fa", default-features = false, features = [
     "phonenumber",
 ] }
 
