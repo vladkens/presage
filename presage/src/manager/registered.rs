@@ -781,25 +781,31 @@ impl<S: Store> Manager<S, Registered> {
                                     {
                                         use libsignal_service::content::sync_message::request::Type as RequestType;
 
-                                        match request.r#type() {
-                                            RequestType::Contacts => {
-                                                let contacts = state
-                                                    .manager
-                                                    .store
-                                                    .contacts()
-                                                    .await
-                                                    .map(|i| {
-                                                        i.collect::<Result<Vec<_>, _>>()
-                                                            .unwrap_or_default()
-                                                    })
-                                                    .unwrap_or_default();
+                                        // Only the primary answers: a linked device would send its partial view as the account's.
+                                        if state.manager.registration_type()
+                                            != RegistrationType::Primary
+                                        {
+                                            debug!(type = ?request.r#type(), "received a sync request as a linked device; ignoring");
+                                        } else {
+                                            match request.r#type() {
+                                                RequestType::Contacts => {
+                                                    let contacts = state
+                                                        .manager
+                                                        .store
+                                                        .contacts()
+                                                        .await
+                                                        .map(|i| {
+                                                            i.collect::<Result<Vec<_>, _>>()
+                                                                .unwrap_or_default()
+                                                        })
+                                                        .unwrap_or_default();
 
-                                                let mut message_sender =
-                                                    state.message_sender.clone();
-                                                let aci =
-                                                    state.manager.state.data.service_ids.aci();
-                                                tokio::task::spawn_local(async move {
-                                                    let result = message_sender
+                                                    let mut message_sender =
+                                                        state.message_sender.clone();
+                                                    let aci =
+                                                        state.manager.state.data.service_ids.aci();
+                                                    tokio::task::spawn_local(async move {
+                                                        let result = message_sender
                                                     .send_contact_details(
                                                         &ServiceId::Aci(aci),
                                                         None,
@@ -819,27 +825,27 @@ impl<S: Store> Manager<S, Registered> {
                                                     )
                                                     .await;
 
-                                                    if let Err(error) = result {
-                                                        warn!(%error, "Error sending contact details to other devices");
-                                                    }
-                                                });
-                                            }
-                                            RequestType::Keys => {
-                                                let mut message_sender =
-                                                    state.message_sender.clone();
-                                                let account_entropy_pool = match state
-                                                    .manager
-                                                    .account_entropy_pool()
-                                                    .await
-                                                {
-                                                    Ok(aep) => aep.map(|aep| aep.to_string()),
-                                                    Err(error) => {
-                                                        warn!(%error, "failed to load account entropy pool");
-                                                        None
-                                                    }
-                                                };
-                                                tokio::task::spawn_local(async move {
-                                                    let result = message_sender.send_sync_message(SyncMessage {
+                                                        if let Err(error) = result {
+                                                            warn!(%error, "Error sending contact details to other devices");
+                                                        }
+                                                    });
+                                                }
+                                                RequestType::Keys => {
+                                                    let mut message_sender =
+                                                        state.message_sender.clone();
+                                                    let account_entropy_pool = match state
+                                                        .manager
+                                                        .account_entropy_pool()
+                                                        .await
+                                                    {
+                                                        Ok(aep) => aep.map(|aep| aep.to_string()),
+                                                        Err(error) => {
+                                                            warn!(%error, "failed to load account entropy pool");
+                                                            None
+                                                        }
+                                                    };
+                                                    tokio::task::spawn_local(async move {
+                                                        let result = message_sender.send_sync_message(SyncMessage {
                                                         content: Some(SyncContent::Keys(libsignal_service::content::sync_message::Keys {
                                                             account_entropy_pool,
                                                             media_root_backup_key: None,
@@ -847,45 +853,50 @@ impl<S: Store> Manager<S, Registered> {
                                                         ..SyncMessage::with_padding(&mut rand::rng())
                                                     }).await;
 
-                                                    if let Err(error) = result {
-                                                        warn!(%error, "Error sending keys to other devices");
-                                                    }
-                                                });
-                                            }
-                                            RequestType::Blocked => {
-                                                let blocked = match state
-                                                    .manager
-                                                    .store
-                                                    .blocked()
-                                                    .await
-                                                {
-                                                    Ok(blocked) => blocked,
-                                                    Err(error) => {
-                                                        warn!(%error, "failed to load blocked contacts and groups");
-                                                        Vec::new()
-                                                    }
-                                                };
-                                                let mut message_sender =
-                                                    state.message_sender.clone();
-                                                tokio::task::spawn_local(async move {
-                                                    let result = message_sender
-                                                        .send_sync_message(SyncMessage {
-                                                            content: Some(SyncContent::Blocked(
-                                                                blocked_sync_message(&blocked),
-                                                            )),
-                                                            ..SyncMessage::with_padding(
-                                                                &mut rand::rng(),
-                                                            )
-                                                        })
-                                                        .await;
+                                                        if let Err(error) = result {
+                                                            warn!(%error, "Error sending keys to other devices");
+                                                        }
+                                                    });
+                                                }
+                                                RequestType::Blocked => {
+                                                    let blocked = match state
+                                                        .manager
+                                                        .store
+                                                        .blocked()
+                                                        .await
+                                                    {
+                                                        Ok(blocked) => blocked,
+                                                        Err(error) => {
+                                                            warn!(%error, "failed to load blocked contacts and groups");
+                                                            Vec::new()
+                                                        }
+                                                    };
+                                                    let mut message_sender =
+                                                        state.message_sender.clone();
+                                                    tokio::task::spawn_local(async move {
+                                                        let result = message_sender
+                                                            .send_sync_message(SyncMessage {
+                                                                content: Some(
+                                                                    SyncContent::Blocked(
+                                                                        blocked_sync_message(
+                                                                            &blocked,
+                                                                        ),
+                                                                    ),
+                                                                ),
+                                                                ..SyncMessage::with_padding(
+                                                                    &mut rand::rng(),
+                                                                )
+                                                            })
+                                                            .await;
 
-                                                    if let Err(error) = result {
-                                                        warn!(%error, "Error sending blocked contacts to other devices");
-                                                    }
-                                                });
-                                            }
-                                            t => {
-                                                info!(type = ?t, "Got sync request of currently unhandled type")
+                                                        if let Err(error) = result {
+                                                            warn!(%error, "Error sending blocked contacts to other devices");
+                                                        }
+                                                    });
+                                                }
+                                                t => {
+                                                    info!(type = ?t, "Got sync request of currently unhandled type")
+                                                }
                                             }
                                         }
                                     }
